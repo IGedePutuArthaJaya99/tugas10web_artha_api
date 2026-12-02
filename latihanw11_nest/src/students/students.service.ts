@@ -1,0 +1,65 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreateStudentDto } from './dto/create-student.dto.js';
+import { UpdateStudentDto } from './dto/update-student.dto.js';
+
+@Injectable()
+export class StudentsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  findAll() {
+    return this.prisma.student.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async findOne(id: string) {
+    const student = await this.prisma.student.findUnique({ where: { id } });
+    if (!student) {
+      throw new NotFoundException(`Mahasiswa dengan id ${id} tidak ditemukan`);
+    }
+    return student;
+  }
+
+  create(dto: CreateStudentDto) {
+    return this.prisma.student.create({
+      data: {
+        name: dto.name,
+        email: dto.email,
+        major: dto.major,
+      },
+    });
+  }
+
+  async update(id: string, dto: UpdateStudentDto) {
+    try {
+      return await this.prisma.student.update({
+        where: { id },
+        data: { ...dto },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new NotFoundException(`Mahasiswa dengan id ${id} tidak ditemukan`);
+      }
+      throw error;
+    }
+  }
+
+  async remove(id: string) {
+    try {
+      await this.prisma.student.delete({ where: { id } });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new NotFoundException(`Mahasiswa dengan id ${id} tidak ditemukan`);
+      }
+      throw error;
+    }
+  }
+}
